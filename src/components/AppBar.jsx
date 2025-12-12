@@ -1,8 +1,11 @@
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Link } from 'react-router-native';
+import { useQuery, useApolloClient } from '@apollo/client';
 import Constants from 'expo-constants';
 import Text from './Text';
 import theme from '../theme';
+import { ME } from '../graphql/queries';
+import useAuthStorage from '../hooks/useAuthStorage';
 
 const styles = StyleSheet.create({
   container: {
@@ -19,7 +22,22 @@ const styles = StyleSheet.create({
   },
 });
 
-const AppBarTab = ({ children, to }) => {
+const AppBarTab = ({ children, to, onPress }) => {
+  if (onPress) {
+    return (
+      <Pressable onPress={onPress} style={styles.tab}>
+        <Text
+          color="white"
+          fontWeight="bold"
+          fontSize="subheading"
+          style={{ color: theme.colors.white }}
+        >
+          {children}
+        </Text>
+      </Pressable>
+    );
+  }
+
   return (
     <Link to={to} component={Pressable} style={styles.tab}>
       <Text
@@ -35,11 +53,24 @@ const AppBarTab = ({ children, to }) => {
 };
 
 const AppBar = () => {
+  const { data } = useQuery(ME);
+  const authStorage = useAuthStorage();
+  const apolloClient = useApolloClient();
+
+  const signOut = async () => {
+    await authStorage.removeAccessToken();
+    apolloClient.resetStore();
+  };
+
   return (
     <View style={styles.container}>
       <ScrollView horizontal style={styles.scrollView}>
         <AppBarTab to="/">Repositories</AppBarTab>
-        <AppBarTab to="/signin">Sign in</AppBarTab>
+        {data?.me ? (
+          <AppBarTab onPress={signOut}>Sign out</AppBarTab>
+        ) : (
+          <AppBarTab to="/signin">Sign in</AppBarTab>
+        )}
       </ScrollView>
     </View>
   );
